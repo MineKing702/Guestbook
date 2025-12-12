@@ -1,59 +1,119 @@
 ﻿@model IEnumerable<Guestbook.Models.Comment>
+@using System.Security.Cryptography
+@using System.Text
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Comments";
+
+    Func<string, string> GetGravatarUrl = (email) =>
+    {
+        const int Size = 50;
+        const string DefaultType = "mm";
+        const string Rating = "g";
+
+        string trimmedLowercasedEmail = email.Trim().ToLowerInvariant();
+
+        string hash;
+
+        using (MD5 md5Hasher = MD5.Create())
+        {
+            byte[] data = md5Hasher.ComputeHash(Encoding.UTF8.GetBytes(trimmedLowercasedEmail));
+
+            StringBuilder sBuilder = new StringBuilder();
+
+            for (int i = 0; i < data.Length; i++)
+            {
+                sBuilder.Append(data[i].ToString("x2"));
+            }
+
+            hash = sBuilder.ToString();
+        }
+
+        return $"https://www.gravatar.com/avatar/{hash}?d={DefaultType}&s={Size}&r={Rating}";
+    };
 }
 
-<h1>Index</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Email)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Name)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Content)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.LikeNum)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.DatePosted)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.Email)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Name)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Content)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.LikeNum)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.DatePosted)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-            </td>
-        </tr>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css">
+
+<section class="comment-section py-5">
+
+    <div class="container" style="max-width: 960px; margin-left: auto; margin-right: auto;">
+        <h2 class="mb-4 text-center">Comments</h2>
+
+        <div class="row gx-5 align-items-start">
+
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h4>Post a Comment</h4>
+                        <hr />
+                        <form asp-controller="Comments" asp-action="Create" method="post">
+                            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                            <div class="mb-3">
+                                <label for="Name" class="form-label">Name</label>
+                                <input id="Name" name="Name" class="form-control" placeholder="Your Name" required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="Email" class="form-label">Email</label>
+                                <input type="email" id="Email" name="Email" class="form-control" placeholder="Your Email" required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="Content" class="form-label">Comment</label>
+                                <textarea id="Content" name="Content" class="form-control" rows="3" placeholder="Your Comment" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Post Comment</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            @* RIGHT SIDE: Dynamic List of Comment Cards *@
+            <div class="col-md-6">
+                <div class="comments-list">
+                    @if (Model != null && Model.Any())
+                    {
+                        @* Display comments sorted by date, newest first *@
+                        @foreach (var item in Model.OrderByDescending(c => c.DatePosted))
+                        {
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex mb-3">
+                                        @* Call the GetGravatarUrl function defined in the C# block *@
+                                        <img src="@GetGravatarUrl(item.Email)" class="rounded-circle me-3" alt="User Avatar">
+                                        <div>
+                                            <h5 class="card-title mb-0">@Html.DisplayFor(modelItem => item.Name)</h5>
+                                            <small class="text-muted">Posted on @item.DatePosted.ToShortDateString()</small>
+                                        </div>
+                                    </div>
+                                    <p class="card-text">@Html.DisplayFor(modelItem => item.Content)</p>
+                                    <div class="d-flex justify-content-end">
+                                        <button class="btn btn-sm btn-outline-primary me-2">
+                                            <i class="bi bi-hand-thumbs-up"></i> @Html.DisplayFor(modelItem => item.LikeNum) Like
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-reply"></i> Reply
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-center">Be the first to leave a comment!</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }
-    </tbody>
-</table>
