@@ -1,9 +1,22 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Guestbook.Data;
+using Guestbook.Models;
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<GuestbookContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("GuestbookContext") ?? throw new InvalidOperationException("Connection string 'GuestbookContext' not found.")));
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+
+    SeedData.Initialize(services);
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
