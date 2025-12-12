@@ -1,0 +1,35 @@
+﻿@* Guestbook/Views/Admin/AdminLogin.cshtml *@
+
+@{
+    ViewData["Title"] = "Admin Login";
+}
+
+<h1>Admin Access Required</h1>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["AccessError"] != null)
+{
+    <div class="alert alert-warning">@TempData["AccessError"]</div>
+}
+
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="AdminLogin" method="post">
+            <div class="form-group">
+                <label for="adminCode" class="control-label">Enter 4-Digit Code</label>
+                <input name="adminCode" class="form-control" type="password" maxlength="4" required />
+            </div>
+            <br />
+            <div class="form-group">
+                <input type="submit" value="Log In" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-controller="Comments" asp-action="Index">Back to Guestbook</a>
+</div>
