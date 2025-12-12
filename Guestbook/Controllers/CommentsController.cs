@@ -54,10 +54,13 @@ namespace Guestbook.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Email,Content,LikeNum,DatePosted")] Comment comment)
+        public async Task<IActionResult> Create([Bind("Id,Email,Content,Name")] Comment comment)
         {
             if (ModelState.IsValid)
             {
+                comment.DatePosted = DateTime.Now;
+                comment.LikeNum = 0;
+
                 _context.Add(comment);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
@@ -86,7 +89,7 @@ namespace Guestbook.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Email,Content,LikeNum,DatePosted")] Comment comment)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Email,Content,Name")] Comment comment)
         {
             if (id != comment.Id)
             {
