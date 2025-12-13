@@ -137,6 +137,12 @@ namespace Guestbook.Controllers
                     //    leaving PostDate and any other fields untouched.
                     _context.Entry(commentToUpdate).CurrentValues.SetValues(comment);
 
+                    // *** FIX: Explicitly set DatePosted and LikeNum to NOT be modified. ***
+                    // This tells Entity Framework to ignore the '01/01/0001' default value 
+                    // copied by SetValues and retain the original value from the database.
+                    _context.Entry(commentToUpdate).Property(c => c.DatePosted).IsModified = false;
+                    _context.Entry(commentToUpdate).Property(c => c.LikeNum).IsModified = false;
+
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
