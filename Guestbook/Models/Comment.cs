@@ -25,6 +25,7 @@ public class Comment
     public string? Content { get; set; }
 
 
+    [Display(Name = "Likes")]
     public int LikeNum { get; set; }
 
 
