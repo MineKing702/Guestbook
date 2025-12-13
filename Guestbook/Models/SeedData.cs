@@ -31,7 +31,7 @@ public class SeedData
                 new Comment
                 {
                     Email = "SmithJane@yahoo.com",
-                    Name = "John Doe",
+                    Name = "Jane Smith",
                     Content = "I have a question about one of the points you made. Could you elaborate more on....",
                     LikeNum = 7,
                     DatePosted = DateTime.Parse("2024-7-16")
