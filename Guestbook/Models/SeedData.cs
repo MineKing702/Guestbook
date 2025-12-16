@@ -14,10 +14,9 @@ public class SeedData
             serviceProvider.GetRequiredService<
                 DbContextOptions<GuestbookContext>>()))
         {
-            // Look for any Comments.
             if (context.Comment.Any())
             {
-                return;   // DB has been seeded
+                return;
             }
             context.Comment.AddRange(
                 new Comment
