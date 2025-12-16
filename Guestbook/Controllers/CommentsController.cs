@@ -19,13 +19,11 @@ namespace Guestbook.Controllers
             _context = context;
         }
 
-        // GET: Comments
         public async Task<IActionResult> Index()
         {
             return View(await _context.Comment.ToListAsync());
         }
 
-        // GET: Comments/Details/5
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -43,15 +41,12 @@ namespace Guestbook.Controllers
             return View(comment);
         }
 
-        // GET: Comments/Create
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: Comments/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        // post comments
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,Email,Content,Name")] Comment comment)
@@ -68,7 +63,6 @@ namespace Guestbook.Controllers
             return View(comment);
         }
 
-        // GET: Comments/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
