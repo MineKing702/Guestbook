@@ -1,10 +1,19 @@
 ﻿@model IEnumerable<Guestbook.Models.Comment>
 @using System.Security.Cryptography
 @using System.Text
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
 
 @{
     ViewData["Title"] = "Comments";
 
+    // grab liked comments
+    var likedCommentsSession = HttpContextAccessor.HttpContext.Session.GetString("LikedComments");
+    var likedCommentIds = likedCommentsSession != null
+        ? likedCommentsSession.Split(',').Where(id => !string.IsNullOrWhiteSpace(id)).Select(int.Parse).ToHashSet()
+        : new HashSet<int>();
+
+    // grab Gravatar icons
     Func<string, string> GetGravatarUrl = (email) =>
     {
         const int Size = 50;
@@ -156,8 +165,13 @@
                                     </div>
                                     <p class="card-text">@Html.DisplayFor(modelItem => item.Content)</p>
                                     <div class="d-flex justify-content-end mt-3">
-                                        <button class="btn btn-sm btn-outline-primary me-2">
-                                            <i class="bi bi-hand-thumbs-up"></i> @Html.DisplayFor(modelItem => item.LikeNum)
+                                        @{
+                                            bool isLiked = likedCommentIds.Contains(item.Id);
+                                            string buttonClass = isLiked ? "btn-primary" : "btn-outline-primary";
+                                        }
+                                        <button type="button" class="btn btn-sm me-2 like-btn @buttonClass" data-id="@item.Id" data-is-liked="@isLiked.ToString().ToLower()">
+                                            <i class="bi bi-hand-thumbs-up"></i>
+                                            <span class="like-count">@Html.DisplayFor(modelItem => item.LikeNum)</span>
                                         </button>
                                     </div>
                                 </div>
@@ -180,4 +194,54 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.like-btn').forEach(button => {
+                button.addEventListener('click', function (e) {
+                    e.preventDefault();
+
+                    const commentId = this.dataset.id;
+                    const isCurrentlyLiked = this.dataset.isLiked === 'true';
+                    const likeCountSpan = this.querySelector('.like-count');
+
+                    fetch(`/Comments/ToggleLike/${commentId}`, {
+                        method: 'POST',
+                        headers: {
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ id: commentId })
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok.');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            likeCountSpan.textContent = data.newLikeNum;
+
+                            if (isCurrentlyLiked) {
+                                this.classList.remove('btn-primary');
+                                this.classList.add('btn-outline-primary');
+                                this.dataset.isLiked = 'false';
+                            } else {
+                                this.classList.remove('btn-outline-primary');
+                                this.classList.add('btn-primary');
+                                this.dataset.isLiked = 'true';
+                            }
+                        } else {
+                            alert('Could not update like status.');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error toggling like:', error);
+                        alert('An error occurred. Please try again.');
+                    });
+                });
+            });
+        });
+    </script>
 }

@@ -63,5 +63,59 @@ namespace Guestbook.Controllers
             }
             return View(comment);
         }
+
+        [HttpPost]
+        public async Task<IActionResult> ToggleLike(int id)
+        {
+            var comment = await _context.Comment.FindAsync(id);
+
+            if (comment == null)
+            {
+                return NotFound();
+            }
+
+            // --- Session Management for Like State ---
+            // The liked comments IDs will be stored as a list of strings in the session.
+            const string SessionKeyLikedComments = "LikedComments";
+
+            // Get the current list of liked comment IDs from the session
+            var likedComments = HttpContext.Session.GetString(SessionKeyLikedComments) != null
+                ? HttpContext.Session.GetString(SessionKeyLikedComments).Split(',').ToList()
+                : new List<string>();
+
+            string commentIdString = id.ToString();
+
+            // Check if the current comment is already liked by this session
+            if (likedComments.Contains(commentIdString))
+            {
+                // UNLIKE: Remove the like
+                comment.LikeNum--;
+                likedComments.Remove(commentIdString);
+            }
+            else
+            {
+                // LIKE: Add a like
+                comment.LikeNum++;
+                likedComments.Add(commentIdString);
+            }
+
+            // Save the changes to the database
+            try
+            {
+                _context.Update(comment);
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Handle concurrency issues if necessary
+                return StatusCode(500, new { success = false, message = "Database error." });
+            }
+
+            // Update the session variable
+            HttpContext.Session.SetString(SessionKeyLikedComments, string.Join(",", likedComments));
+
+            // Return the new like count and the new state (liked or unliked)
+            return Ok(new { success = true, newLikeNum = comment.LikeNum, isLiked = !likedComments.Contains(commentIdString) });
+        }
     }
 }
